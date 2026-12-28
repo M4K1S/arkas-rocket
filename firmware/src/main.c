@@ -1,18 +1,19 @@
 #include <stdint.h>
 #include "uart.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "gpio.h"
+
+void Blinktask(void *) {
+    while(1) {
+        GPIO_Toggle(GPIOA, 5);
+        vTaskDelay(500);
+    }
+}
 
 int main(void) {
-    UART_Init(USART2, 115200);
-    UART_SendInt(USART2, 0);
-    UART_SendChar(USART2, '\r');
-    UART_SendChar(USART2, '\n');
-    UART_SendInt(USART2, 7);
-    UART_SendChar(USART2, '\r');
-    UART_SendChar(USART2, '\n');
-    UART_SendInt(USART2, -57);
-    UART_SendChar(USART2, '\r');
-    UART_SendChar(USART2, '\n');
-    UART_SendInt(USART2, 101325);
-    UART_SendChar(USART2, '\r');
-    UART_SendChar(USART2, '\n');
-}
+    GPIO_Init(GPIOA, 5, OUTPUT, PUSH_PULL);
+
+    xTaskCreate(Blinktask, "blink", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
+    vTaskStartScheduler();
+} 
