@@ -17,6 +17,10 @@
 #define configTOTAL_HEAP_SIZE (16 * 1024)
 // important tasks can interrupt less important ones
 #define configUSE_PREEMPTION 1
+// turn on the vTaskDelay fn
+#define INCLUDE_vTaskDelay 1
+// if FreeRTOS check fails -> loops forver so that it's findable in the debugger
+#define configASSERT(x) if((x) == 0)  {while(1) {}}
 // don't have any extra fns to run
 #define configUSE_IDLE_HOOK 0
 #define configUSE_TICK_HOOK 0
