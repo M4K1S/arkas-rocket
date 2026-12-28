@@ -28,19 +28,9 @@ void Logtask(void *) {
         Data now;
         xQueueReceive(sensorq, &now, portMAX_DELAY);
 
-        UART_SendInt(USART2, now.time);
-        UART_SendString(USART2, ", ");
-        UART_SendInt(USART2, now.accel_X);
-        UART_SendString(USART2, ", ");
-        UART_SendInt(USART2, now.accel_Y);
-        UART_SendString(USART2, ", ");
-        UART_SendInt(USART2, now.accel_Z);
-        UART_SendString(USART2, ", ");
-        UART_SendInt(USART2, now.pressure);
-        UART_SendString(USART2, "\r\n");
+        UART_printf(USART2, "Time: %d, Accel (X/Y/Z): %d/%d/%d, Pressure: %d\r\n", now.time, now.accel_X, now.accel_Y, now.accel_Z, now.pressure);
         
     }
-
 }
 
 
