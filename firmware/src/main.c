@@ -4,6 +4,12 @@
 #include "task.h"
 #include "queue.h"
 #include "gpio.h"
+#include "spi.h"
+
+typedef enum {
+    LOW,
+    HIGH,
+} State;
 
 QueueHandle_t sensorq;
 
@@ -49,14 +55,34 @@ void Sensortask(void *) {
 }
 
 int main(void) {
-
-    GPIO_Init(GPIOA, 5, OUTPUT, PUSH_PULL);
     UART_Init(USART2, 115200);
-    sensorq = xQueueCreate(12, sizeof(Data));
+    SPI_Init(SPI1, SPI_PRESCALER_16, TIM3);
 
+
+    uint8_t byte_recived = 0;
+    uint8_t junk = 0;
+    
+    GPIO_Init(GPIOB, 6, OUTPUT, PUSH_PULL); // cs for imu
+    GPIO_Set(GPIOB, 6, HIGH);
+
+    // transfer the who am i byte
+    GPIO_Set(GPIOB, 6, LOW);
+    SPI_TransferByte(SPI1, TIM3, (0x0F | (1 << 7)), &junk);
+    SPI_TransferByte(SPI1, TIM3, 0x00, &byte_recived);
+    GPIO_Set(GPIOB, 6, HIGH);
+    while(1) {
+    UART_printf(USART2, "%d\r\n", byte_recived);
+    }
+
+
+    //sensorq = xQueueCreate(12, sizeof(Data));
+/*
     xTaskCreate(Blinktask, "blink", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
     xTaskCreate(Logtask, "log", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
     xTaskCreate(Sensortask, "sensor", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
 
     vTaskStartScheduler();
+
+*/
+    
 } 
