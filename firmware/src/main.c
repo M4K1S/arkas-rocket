@@ -43,19 +43,10 @@ void Logtask(void *) {
 void Sensortask(void *) {
     Data now;
     now.pressure = 243;
-    uint8_t zlow, zhigh, ylow, yhigh, xlow, xhigh;
     while(1) {
         now.time = xTaskGetTickCount();
         now.pressure++;
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2C, &zlow);
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2D, &zhigh); 
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2A, &ylow);
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2B, &yhigh); 
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x28, &xlow);
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x29, &xhigh); 
-        now.accel_Z = (int16_t)((zhigh << 8) | zlow) * 488 / 1000;
-        now.accel_Y = (int16_t)((yhigh << 8) | ylow) * 488 / 1000;
-        now.accel_X = (int16_t)((xhigh << 8) | xlow) * 488 / 1000;
+        LSM6DSOX_ReadXYZ(SPI1, TIM3, GPIOB, 6, &now.accel_X, &now.accel_Y, &now.accel_Z);
         xQueueSend(sensorq, &now, portMAX_DELAY);
         vTaskDelay(100);
     }
