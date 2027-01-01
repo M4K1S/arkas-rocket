@@ -6,6 +6,7 @@
 #include "gpio.h"
 #include "spi.h"
 #include "lsm6dsox.h"
+#include "bmp581.h"
 
 typedef enum {
     LOW,
@@ -58,12 +59,24 @@ int main(void) {
 
     uint8_t byte_recived = 0;
     
-    GPIO_Init(GPIOB, 6, OUTPUT, PUSH_PULL); // cs for imu
+    // cs for imu
+    GPIO_Init(GPIOB, 6, OUTPUT, PUSH_PULL);
     GPIO_Set(GPIOB, 6, HIGH);
 
+    // cs for bar
+    GPIO_Init(GPIOC, 7, OUTPUT, PUSH_PULL); 
+    GPIO_Set(GPIOC, 7, HIGH);
+
     // transfer the who am i byte
+    /*
     LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x0F, &byte_recived);
     UART_printf(USART2, "who am i? %d\r\n", byte_recived);
+    */
+
+    BMP581_ReadReg(SPI1, TIM3, GPIOC, 7, 0x01, &byte_recived);
+    BMP581_ReadReg(SPI1, TIM3, GPIOC, 7, 0x01, &byte_recived);
+
+    UART_printf(USART2, "%d %s", byte_recived, byte_recived == 0x50 ? "ok we good :)\r\n" : "ok we not good :(\r\n");
 
     LSM6DSOX_WriteReg(SPI1, TIM3, GPIOB, 6, 0x10, 0b01000100); // 0100 -> 104 Hz | 01 -> ±16 g
 

@@ -1,7 +1,7 @@
 CC=arm-none-eabi-gcc
 CFLAGS=-Wall -Wextra -g -mcpu=cortex-m4 -mthumb -nostdlib -DSTM32F446xx -Iinc -Ilib/CMSIS -Ilib/stm32-baremetal-drivers/Inc -Ilib/FreeRTOS/include -Ilib/FreeRTOS/portable/GCC/ARM_CM4F -mfpu=fpv4-sp-d16 -mfloat-abi=hard
 BUILD= build
-OBJECTS= $(BUILD)/main.o $(BUILD)/startup.o $(BUILD)/uart.o $(BUILD)/gpio.o $(BUILD)/spi.o $(BUILD)/tim.o $(BUILD)/lsm6dsox.o $(BUILD)/tasks.o $(BUILD)/list.o $(BUILD)/queue.o $(BUILD)/heap_4.o $(BUILD)/port.o
+OBJECTS= $(BUILD)/main.o $(BUILD)/startup.o $(BUILD)/uart.o $(BUILD)/gpio.o $(BUILD)/spi.o $(BUILD)/tim.o $(BUILD)/lsm6dsox.o $(BUILD)/bmp581.o  $(BUILD)/tasks.o $(BUILD)/list.o $(BUILD)/queue.o $(BUILD)/heap_4.o $(BUILD)/port.o
 
 all: $(BUILD)/rocket.elf
 
