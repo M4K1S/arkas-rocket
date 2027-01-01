@@ -5,6 +5,7 @@
 #include "queue.h"
 #include "gpio.h"
 #include "spi.h"
+#include "lsm6dsox.h"
 
 typedef enum {
     LOW,
@@ -60,20 +61,34 @@ int main(void) {
 
 
     uint8_t byte_recived = 0;
-    uint8_t junk = 0;
     
     GPIO_Init(GPIOB, 6, OUTPUT, PUSH_PULL); // cs for imu
     GPIO_Set(GPIOB, 6, HIGH);
 
     // transfer the who am i byte
-    GPIO_Set(GPIOB, 6, LOW);
-    SPI_TransferByte(SPI1, TIM3, (0x0F | (1 << 7)), &junk);
-    SPI_TransferByte(SPI1, TIM3, 0x00, &byte_recived);
-    GPIO_Set(GPIOB, 6, HIGH);
-    while(1) {
-    UART_printf(USART2, "%d\r\n", byte_recived);
-    }
+    LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x0F, &byte_recived);
+    UART_printf(USART2, "who am i? %d\r\n", byte_recived);
 
+    LSM6DSOX_WriteReg(SPI1, TIM3, GPIOB, 6, 0x10, 0b01000100); // 0100 -> 104 Hz | 01 -> ±16 g
+
+    LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x10, &byte_recived);
+
+    UART_printf(USART2, "CTRL1_XL: %d\r\n", byte_recived);
+
+    uint8_t zlow, zhigh, ylow, yhigh, xlow, xhigh;
+    while(1) {
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2C, &zlow);
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2D, &zhigh); 
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2A, &ylow);
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2B, &yhigh); 
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x28, &xlow);
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x29, &xhigh); 
+        int16_t z = (int16_t)((zhigh << 8) | zlow);
+        int16_t y = (int16_t)((yhigh << 8) | ylow);
+        int16_t x = (int16_t)((xhigh << 8) | xlow);
+        UART_printf(USART2, "Z: %d mg Y: %d mg X: %d mg\r\n", z * 488 / 1000, y * 488 / 1000, x * 488 / 1000);
+
+    }
 
     //sensorq = xQueueCreate(12, sizeof(Data));
 /*
