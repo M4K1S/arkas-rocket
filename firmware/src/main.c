@@ -17,9 +17,9 @@ QueueHandle_t sensorq;
 typedef struct {
     uint32_t time;
     uint32_t pressure;
-    int32_t accel_X;
-    int32_t accel_Y;
-    int32_t accel_Z;
+    int16_t accel_X;
+    int16_t accel_Y;
+    int16_t accel_Z;
 } Data;
 
 void Blinktask(void *) {
@@ -40,16 +40,22 @@ void Logtask(void *) {
     }
 }
 
-
 void Sensortask(void *) {
     Data now;
-    now.accel_X = -23;
-    now.accel_Y = 32;
-    now.accel_Z = 12;
     now.pressure = 243;
+    uint8_t zlow, zhigh, ylow, yhigh, xlow, xhigh;
     while(1) {
         now.time = xTaskGetTickCount();
         now.pressure++;
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2C, &zlow);
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2D, &zhigh); 
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2A, &ylow);
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2B, &yhigh); 
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x28, &xlow);
+        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x29, &xhigh); 
+        now.accel_Z = (int16_t)((zhigh << 8) | zlow) * 488 / 1000;
+        now.accel_Y = (int16_t)((yhigh << 8) | ylow) * 488 / 1000;
+        now.accel_X = (int16_t)((xhigh << 8) | xlow) * 488 / 1000;
         xQueueSend(sensorq, &now, portMAX_DELAY);
         vTaskDelay(100);
     }
@@ -58,7 +64,6 @@ void Sensortask(void *) {
 int main(void) {
     UART_Init(USART2, 115200);
     SPI_Init(SPI1, SPI_PRESCALER_16, TIM3);
-
 
     uint8_t byte_recived = 0;
     
@@ -75,29 +80,11 @@ int main(void) {
 
     UART_printf(USART2, "CTRL1_XL: %d\r\n", byte_recived);
 
-    uint8_t zlow, zhigh, ylow, yhigh, xlow, xhigh;
-    while(1) {
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2C, &zlow);
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2D, &zhigh); 
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2A, &ylow);
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x2B, &yhigh); 
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x28, &xlow);
-        LSM6DSOX_ReadReg(SPI1, TIM3, GPIOB, 6, 0x29, &xhigh); 
-        int16_t z = (int16_t)((zhigh << 8) | zlow);
-        int16_t y = (int16_t)((yhigh << 8) | ylow);
-        int16_t x = (int16_t)((xhigh << 8) | xlow);
-        UART_printf(USART2, "Z: %d mg Y: %d mg X: %d mg\r\n", z * 488 / 1000, y * 488 / 1000, x * 488 / 1000);
-
-    }
-
-    //sensorq = xQueueCreate(12, sizeof(Data));
-/*
-    xTaskCreate(Blinktask, "blink", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
-    xTaskCreate(Logtask, "log", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
+    sensorq = xQueueCreate(12, sizeof(Data));
+    //xTaskCreate(Blinktask, "blink", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
     xTaskCreate(Sensortask, "sensor", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
-
-    vTaskStartScheduler();
-
-*/
+    xTaskCreate(Logtask, "log", configMINIMAL_STACK_SIZE, NULL, 1, NULL);
     
+    vTaskStartScheduler();
+   
 } 
